@@ -84,3 +84,26 @@ test('unnamed chat never imports established conversation history',()=>{
   const x=open('?model=gpt-6',{[old()]:snapshot('OTHER',55)},'/');
   assert.equal(x.cycles,0);assert.equal(x.processId,'');
 });
+
+test('old 4.9 key after a leading utm parameter keeps cycles',()=>{
+  // 4.9.0 stripped '?utm_source=abc' and left '&model=gpt-6'.
+  const x=open('?model=gpt-6',{[key+'&model=gpt-6']:snapshot('DIEGO-CHAT-DIPLOMACY',17)});
+  assert.equal(x.processId,'DIEGO-CHAT-DIPLOMACY');
+  assert.equal(x.cycles,17);
+  assert.equal(x.totalSent,17);
+});
+test('provisional in-flight ticket cannot override a different canonical owner',()=>{
+  const canonical=snapshot('DIEGO-CHAT-DIPLOMACY',17);
+  const ticket=snapshot('CHAT-PROVISIONAL',5,
+    {inFlightTicket:'AVZ4-old',inFlightSentAt:5555});
+  const x=open('',{[old('?model=a')]:canonical,[old('?model=b')]:ticket});
+  assert.equal(x.processId,'');
+  assert.equal(x.blocker,'PROCESS_ID_CONFLICT');
+  assert.equal(x.autoConsented,false);
+  assert.equal(x.cycles,0);
+});
+test('legacy prefix must terminate at a query separator, not a neighboring chat ID',()=>{
+  const x=open('',{[key+'different?model=gpt-6']:snapshot('OTHER',77)});
+  assert.equal(x.processId,'');
+  assert.equal(x.cycles,0);
+});
