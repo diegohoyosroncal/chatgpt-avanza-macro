@@ -67,6 +67,27 @@ try {
   assert.equal(second?.autoConsented,false,'new chat must not inherit AUTO');
   assert.equal(await page.evaluate(()=>window.__sendCount),0);
   console.log('firefox second chat: canonical recovery and zero sends PASS');
+  // Auth-free browser-engine regression for a true 4.9.0 legacy key
+  // with an initial UTM flag. The old normalizer produced '&model=...'.
+  await page.goto(url('legacychatabcdefgh')+'?utm_source=ref&model=gpt-6');
+  await page.evaluate(()=>{
+    const oldKey='avanza-v4-meta:'+location.hostname+location.pathname+'&model=gpt-6';
+    localStorage.setItem(oldKey,JSON.stringify({
+      processId:'CROSS-CHAT-LEARNING',cycles:7,totalSent:7,autoConsented:false,
+      inFlightTicket:'AVZ4-legacy',inFlightSentAt:1000,
+      lastPercent:null,lastUpdated:'2026-11-26T08:00:00Z'
+    }));
+  });
+  await inject();
+  await page.waitForTimeout(850);
+  const migrated=await stored();
+  assert.equal(migrated?.processId,'CROSS-CHAT-LEARNING','legacy canonical owner kept');
+  assert.equal(migrated?.cycles,7,'legacy cycle count must not reset to one');
+  assert.equal(migrated?.totalSent,7,'legacy send count preserved');
+  assert.equal(migrated?.inFlightTicket,'AVZ4-legacy','pending delivery must not be forgotten');
+  assert.equal(migrated?.autoConsented,false,'migration must not enable AUTO');
+  assert.equal(await page.evaluate(()=>window.__sendCount),0,'no duplicate send during migration');
+  console.log('firefox legacy UTM migration: owner, cycles, ticket, zero sends PASS');
 } finally {
   await page.close();
   await browser.close();
