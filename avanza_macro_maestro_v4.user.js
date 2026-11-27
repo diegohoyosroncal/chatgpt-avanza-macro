@@ -291,12 +291,13 @@
       // established /c/<id> route; leave original data untouched for rollback.
       if (!raw && chatKey===location.hostname+location.pathname
           && location.pathname.startsWith('/c/')) {
-        const prefix=SESSION_PREFIX+chatKey+'?';
+        const prefix=SESSION_PREFIX+chatKey;
         const entries=[];
         const count=Number(localStorage.length)||0;
         for(let i=0;i<count&&i<10000;i++) {
           const key=localStorage.key(i);
-          if(typeof key!=='string'||!key.startsWith(prefix)) continue;
+          if(typeof key!=='string'||!key.startsWith(prefix)
+              || !['?','&'].includes(key.charAt(prefix.length))) continue;
           try {
             const value=JSON.parse(localStorage.getItem(key)||'null');
             if(value&&typeof value==='object'&&!Array.isArray(value)) entries.push(value);
@@ -306,7 +307,9 @@
           const owners=new Set(entries.map(p=>safeId(p.processId))
             .filter(x=>x&&!x.startsWith('CHAT-')&&x!=='POR-RECUPERAR'&&x!=='POR_RECUPERAR'));
           const inflight=entries.filter(x=>typeof x.inFlightTicket==='string'&&x.inFlightTicket);
-          if(owners.size>1 || inflight.length>1 || (entries.length>1&&owners.size===0)) {
+          const foreignTicket=owners.size===1 && inflight.some(p=>safeId(p.processId)!==[...owners][0]);
+          if(owners.size>1 || inflight.length>1 || foreignTicket
+              || (entries.length>1&&owners.size===0)) {
             return {...freshState(),blocker:'PROCESS_ID_CONFLICT',autoConsented:false};
           }
           const timestamp=p=>{const n=Date.parse(p.lastUpdated||'');return Number.isFinite(n)?n:0;};
