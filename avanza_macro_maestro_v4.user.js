@@ -307,7 +307,7 @@
             .filter(x=>x&&!x.startsWith('CHAT-')&&x!=='POR-RECUPERAR'&&x!=='POR_RECUPERAR'));
           const inflight=entries.filter(x=>typeof x.inFlightTicket==='string'&&x.inFlightTicket);
           if(owners.size>1 || inflight.length>1 || (entries.length>1&&owners.size===0)) {
-            return {...freshState(),blocker:'LEGACY_STATE_CONFLICT',autoConsented:false};
+            return {...freshState(),blocker:'PROCESS_ID_CONFLICT',autoConsented:false};
           }
           const timestamp=p=>{const n=Date.parse(p.lastUpdated||'');return Number.isFinite(n)?n:0;};
           entries.sort((a,b)=>timestamp(b)-timestamp(a));
