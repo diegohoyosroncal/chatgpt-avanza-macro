@@ -286,9 +286,42 @@
   }
   function recoverState() {
     try {
-      const raw=localStorage.getItem(storageKey())||sessionStorage.getItem(storageKey());
+      let raw=localStorage.getItem(storageKey())||sessionStorage.getItem(storageKey());
+      // Main 4.9.0 stored query flags in per-chat keys. Reconcile only this
+      // established /c/<id> route; leave original data untouched for rollback.
+      if (!raw && chatKey===location.hostname+location.pathname
+          && location.pathname.startsWith('/c/')) {
+        const prefix=SESSION_PREFIX+chatKey+'?';
+        const entries=[];
+        const count=Number(localStorage.length)||0;
+        for(let i=0;i<count&&i<10000;i++) {
+          const key=localStorage.key(i);
+          if(typeof key!=='string'||!key.startsWith(prefix)) continue;
+          try {
+            const value=JSON.parse(localStorage.getItem(key)||'null');
+            if(value&&typeof value==='object'&&!Array.isArray(value)) entries.push(value);
+          } catch { /* Do not modify corrupt old records. */ }
+        }
+        if(entries.length) {
+          const owners=new Set(entries.map(p=>safeId(p.processId))
+            .filter(x=>x&&!x.startsWith('CHAT-')&&x!=='POR-RECUPERAR'&&x!=='POR_RECUPERAR'));
+          const inflight=entries.filter(x=>typeof x.inFlightTicket==='string'&&x.inFlightTicket);
+          if(owners.size>1 || inflight.length>1 || (entries.length>1&&owners.size===0)) {
+            return {...freshState(),blocker:'LEGACY_STATE_CONFLICT',autoConsented:false};
+          }
+          const timestamp=p=>{const n=Date.parse(p.lastUpdated||'');return Number.isFinite(n)?n:0;};
+          entries.sort((a,b)=>timestamp(b)-timestamp(a));
+          const canonical=owners.size===1?[...owners][0]:'';
+          const matches=canonical?entries.filter(x=>safeId(x.processId)===canonical):entries;
+          const chosen=inflight[0]||matches[0]||entries[0];
+          const group=canonical?matches:entries;
+          raw=JSON.stringify({...chosen,
+            cycles:Math.max(0,...group.map(p=>Number.isInteger(p.cycles)?p.cycles:0)),
+            totalSent:Math.max(0,...group.map(p=>Number.isInteger(p.totalSent)?p.totalSent:0))});
+        }
+      }
       const parsed=raw&&JSON.parse(raw);
-      return parsed&&typeof parsed==='object'?{...freshState(),...parsed}:freshState();
+      return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?{...freshState(),...parsed}:freshState();
     } catch { return freshState(); }
   }
   function saveState() {
