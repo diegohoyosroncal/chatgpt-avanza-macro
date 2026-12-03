@@ -113,7 +113,7 @@ test('permanent health badge names the installed version without pretending the 
 test('registry identifies 4.9 source and retains historical 4.8 branch', () => {
   assert.equal(registry.channels.stable.version_verified_in_repository, '4.9.0');
   const headerVersion = script.match(/@version\s+([0-9.]+)/)[1];
-  assert.equal(headerVersion, '4.9.2');
+  assert.equal(headerVersion, '4.9.3');
   assert.equal(registry.channels.candidate.version, headerVersion);
   assert.equal(registry.channels.candidate.status, 'draft_release_candidate');
   assert.ok(registry.limitations.some(text => text.includes('Native Android/iOS')));
@@ -243,7 +243,7 @@ test('recoverable editor and macro-conflict failures defer instead of clearing A
 });
 
 test('v4.9 preserves the full-screen Mission Control visual mode', () => {
-  assert.match(script,/const INSTALLED_VERSION = '4\.9\.2-[^']+'/);
+  assert.match(script,/const INSTALLED_VERSION = '4\.9\.3-[^']+'/);
   assert.match(script,/data-action="cinema"/);
   assert.match(script,/function renderMissionControl\(\)/);
   assert.match(script,/function toggleMissionControl\(force\)/);

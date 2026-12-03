@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AVANZA — Macro Maestro · Piloto Automático
 // @namespace    https://chatgpt.com/
-// @version      4.9.2
+// @version      4.9.3
 // @description  Cockpit multiproyecto + Learn Quest: módulos ON/OFF, AUTO/MANUAL, progreso serio independiente, misiones jugables y sincronización entre pestañas.
 // @updateURL    https://raw.githubusercontent.com/diegohoyosroncal/chatgpt-avanza-macro/fix/avanza-490-canonical-id-readback-20261014/avanza_macro_maestro_v4.user.js
 // @downloadURL  https://raw.githubusercontent.com/diegohoyosroncal/chatgpt-avanza-macro/fix/avanza-490-canonical-id-readback-20261014/avanza_macro_maestro_v4.user.js
@@ -22,7 +22,7 @@
   const SINGLETON = 'data-avanza-maestro-v4-runner';
   if (document.documentElement?.getAttribute(SINGLETON) === '1') return;
   document.documentElement?.setAttribute(SINGLETON, '1');
-  const INSTALLED_VERSION = '4.9.2-identity-once-pr30';
+  const INSTALLED_VERSION = '4.9.3-modern-dom-pr30';
   document.documentElement?.setAttribute('data-avanza-client-version', INSTALLED_VERSION);
   const LEARN_KEY = 'avanza-v4-learn-quest-v1';
   const CONTROL_KEY = 'avanza-v4-control-center-v1';
@@ -212,7 +212,7 @@
   }
   function discoverLearning() {
     if(!moduleOn('game')) return;
-    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"]')].slice(-24);
+    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"],[data-chatgpt-assistant-response]')].slice(-24);
     let active=null,result=null,choicePack=null;
     for(const node of nodes){
       const text=node.innerText||node.textContent||'';
@@ -674,10 +674,10 @@
   // A Web Lock makes the final pre-send receipt check atomic between browser tabs
   // when supported. No profile-crossing or server-side lock is claimed.
   function unansweredMacroCycle() {
-    const nodes=[...document.querySelectorAll('[data-message-author-role="user"],[data-message-author-role="assistant"]')].slice(-80);
+    const nodes=[...document.querySelectorAll('[data-message-author-role="user"],[data-user-message-bubble],[data-message-author-role="assistant"],[data-chatgpt-assistant-response]')].slice(-80);
     let outstanding='';
     for (const node of nodes) {
-      const role=node.getAttribute('data-message-author-role');
+      const role=node.getAttribute('data-message-author-role') || (node.hasAttribute('data-user-message-bubble') ? 'user' : node.hasAttribute('data-chatgpt-assistant-response') ? 'assistant' : '');
       if (role==='user') {
         const match=(node.innerText||node.textContent||'').match(/AVANZA_CICLO_ID:\s*(AVZ4-[A-Za-z0-9._:-]+)/i);
         if (match) outstanding=match[1];
@@ -981,7 +981,7 @@
       { re: /entrega\s+(?:de\s+estado\s+)?a\s+(?:los\s+)?(?:responsables|owners)/gi, objective: 'Entrega a responsables' },
       { re: /consumo\s+de\s+gse\s+por\s+owners/gi, objective: 'Consumo GSE por owners' },
     ];
-    const nodes = [...document.querySelectorAll('[data-message-author-role="assistant"]')].slice(-24);
+    const nodes = [...document.querySelectorAll('[data-message-author-role="assistant"],[data-chatgpt-assistant-response]')].slice(-24);
     for (let k=nodes.length-1; k>=0; k--) {
       const content=(nodes[k].innerText||nodes[k].textContent||'').replace(/\u00a0/g,' ');
       for (const label of labels) {
@@ -1015,7 +1015,7 @@
     }
   }
   function discoverVisibleProjects() {
-    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"]')].slice(-30);
+    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"],[data-chatgpt-assistant-response]')].slice(-30);
     const headerIds=new Set();
     const numeric=new Map();
     // Use one provisional-owner rule across bootstrap, DOM reconciliation and snapshots.
@@ -1093,7 +1093,7 @@
     }
   }
   function latestVisibleReceipt() {
-    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"]')].slice(-12);
+    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"],[data-chatgpt-assistant-response]')].slice(-12);
     for(let i=nodes.length-1;i>=0;i--){
       const text=nodes[i].innerText||nodes[i].textContent||'';
       const receipt=parseReceipt(text);
@@ -1102,6 +1102,9 @@
     return null;
   }
   function shouldAutoStart() {
+    // Never arm AUTO when the live DOM lacks message-role evidence; layout drift must fail closed.
+    if (!document.querySelector('[data-message-author-role="user"],[data-user-message-bubble]')
+        || !document.querySelector('[data-message-author-role="assistant"],[data-chatgpt-assistant-response]')) return false;
     // Rehydrate any visible PROCESS_ID first. This covers historical tagged chats.
     discoverVisibleProjects();
     if (state.blocker==='PROCESS_ID_CONFLICT' || state.blocker==='PROCESS_ID_UNRESOLVED') return false;
@@ -1125,8 +1128,8 @@
     if (!continuityArmed && provisionalProcessId()) {
       const latestFingerprint = lastVisibleAssistantFingerprint();
       const hasConversation = Boolean(
-        document.querySelector('[data-message-author-role="user"]')
-        && document.querySelector('[data-message-author-role="assistant"]')
+        document.querySelector('[data-message-author-role="user"],[data-user-message-bubble]')
+        && document.querySelector('[data-message-author-role="assistant"],[data-chatgpt-assistant-response]')
       );
       // An existing canonical PROCESS_ID must survive MANUAL/OFF and navigation.
       // Universal fixed-point bootstrap: only for an unknown owner, never a replacement.
@@ -1172,7 +1175,7 @@
   }
   // Automatic mode never retries a delivery whose receipt is unknown.
   function lastVisibleAssistantFingerprint() {
-    const nodes=document.querySelectorAll('[data-message-author-role="assistant"]');
+    const nodes=document.querySelectorAll('[data-message-author-role="assistant"],[data-chatgpt-assistant-response]');
     if (!nodes.length) return '';
     const node=nodes[nodes.length-1];
     return fingerprint((node.innerText||node.textContent||'').slice(-5000));
@@ -1419,7 +1422,7 @@
     const old=document.getElementById(AURA_STYLE_ID);
     if(!moduleOn('aura')){ old?.remove(); return; }
     let style=old; if(!style){ style=document.createElement('style'); style.id=AURA_STYLE_ID; document.head?.appendChild(style); }
-    style.textContent='html,body{background:radial-gradient(circle at 12% 10%,rgba(124,58,237,.16),transparent 28%),radial-gradient(circle at 88% 18%,rgba(6,182,212,.16),transparent 30%),radial-gradient(circle at 48% 92%,rgba(245,158,11,.12),transparent 32%),linear-gradient(145deg,#07101f,#0d1730 45%,#10253c)!important;background-attachment:fixed!important}[data-message-author-role="assistant"]>div,[data-message-author-role="user"]>div{border-radius:18px!important}';
+    style.textContent='html,body{background:radial-gradient(circle at 12% 10%,rgba(124,58,237,.16),transparent 28%),radial-gradient(circle at 88% 18%,rgba(6,182,212,.16),transparent 30%),radial-gradient(circle at 48% 92%,rgba(245,158,11,.12),transparent 32%),linear-gradient(145deg,#07101f,#0d1730 45%,#10253c)!important;background-attachment:fixed!important}[data-message-author-role="assistant"],[data-chatgpt-assistant-response]>div,[data-message-author-role="user"],[data-user-message-bubble]>div{border-radius:18px!important}';
   }
   function updateHealth() {
     const node = dashboard?.querySelector('[data-value="health"]');

@@ -16,11 +16,11 @@
     "candidate": {
       "path": "avanza_macro_maestro_v4.user.js",
       "branch": "fix/avanza-490-canonical-id-readback-20261014",
-      "version": "4.9.2",
+      "version": "4.9.3",
       "status": "draft_release_candidate",
       "installed_profiles": "not_verified",
       "purpose": "One-shot unknown-owner bootstrap; canonical adoption instead of retaining CHAT-*; no ambiguous owner resend, preserved manual/off and inactive-owner gates",
-      "note": "PR30 DRAFT 4.9.2 only, on isolated updateURL/downloadURL; exact-head 6b6b3729 CI Actions 40427085667 completed success (75/75 Node tests, syntax and headless Chromium). No authenticated Firefox/Tampermonkey installed-client readback, no old/new-chat canaries; promotion not authorized. Main PR31 merged 2026-11-03, branch requires reconciliation before release.",
+      "note": "PR30 DRAFT 4.9.3 only, on isolated updateURL/downloadURL; exact-head 6b6b3729 CI Actions 40427085667 completed success (75/75 Node tests, syntax and headless Chromium). No authenticated Firefox/Tampermonkey installed-client readback, no old/new-chat canaries; promotion not authorized. Main PR31 merged 2026-11-03, branch requires reconciliation before release.",
       "last_commit_phase": "ready_for_exact_head_CI"
     }
   },

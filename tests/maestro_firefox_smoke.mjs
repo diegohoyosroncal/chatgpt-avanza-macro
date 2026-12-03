@@ -6,10 +6,14 @@ import {firefox} from 'playwright-core';
 const script=readFileSync(new URL('../avanza_macro_maestro_v4.user.js',import.meta.url),'utf8');
 const server=createServer((req,res)=>{
   res.writeHead(200,{'content-type':'text/html; charset=utf-8'});
-  const owner = req.url.includes('different') ? 'CROSS-CHAT-LEARNING' : 'CROSS-CHAT-LEARNING';
+  const owner = 'CROSS-CHAT-LEARNING';
+  const modern = req.url.includes('modern');
+  const user = modern ? '<div data-user-message-bubble>Continuar contexto</div>'
+    : '<div data-message-author-role="user">Continuar contexto</div>';
+  const reply = modern ? `<div data-chatgpt-assistant-response>🧩 PROCESO ${owner} | 📈 AVANCE 60%→60% | 3/5 gates | Δ 0 pp</div>`
+    : `<div data-message-author-role="assistant">🧩 PROCESO ${owner} | 📈 AVANCE 60%→60% | 3/5 gates | Δ 0 pp</div>`;
   res.end(`<!doctype html><html><head><title>AVANZA isolated Firefox QA</title></head>
-  <body><div data-message-author-role="user">Continuar contexto</div>
-  <div data-message-author-role="assistant">🧩 PROCESO ${owner} | 📈 AVANCE 60%→60% | 3/5 gates | Δ 0 pp</div>
+  <body>${user}${reply}
   <form><textarea id="prompt-textarea"></textarea>
   <button type="button" data-testid="send-button" onclick="window.__sendCount++">Enviar</button></form>
   <script>window.__sendCount=0;window.__intervals=0;
@@ -44,7 +48,7 @@ try {
     version:document.documentElement.getAttribute('data-avanza-client-version'),
     intervals:window.__intervals}));
   assert.equal(before.count,1);
-  assert.equal(before.version,'4.9.2-identity-once-pr30');
+  assert.equal(before.version,'4.9.3-modern-dom-pr30');
   await page.addScriptTag({content:script});
   const after=await page.evaluate(()=>({count:document.querySelectorAll('#avanza-macro-maestro-v4').length,
     version:document.documentElement.getAttribute('data-avanza-client-version'),
@@ -67,6 +71,26 @@ try {
   assert.equal(second?.autoConsented,false,'new chat must not inherit AUTO');
   assert.equal(await page.evaluate(()=>window.__sendCount),0);
   console.log('firefox second chat: canonical recovery and zero sends PASS');
+  await page.goto(url('modernchatabcdefgh'));
+  await inject();
+  await page.waitForTimeout(1000);
+  const modernFirst=await stored();
+  assert.equal(modernFirst?.processId,'CROSS-CHAT-LEARNING','modern ChatGPT DOM must restore canonical owner');
+  assert.equal(modernFirst?.autoConsented,false,'modern layout never enables AUTO');
+  assert.equal(await page.evaluate(()=>window.__sendCount),0,'modern DOM never auto-sends');
+  await page.reload();
+  await inject();
+  await page.waitForTimeout(1000);
+  const modernRestored=await stored();
+  assert.equal(modernRestored?.processId,'CROSS-CHAT-LEARNING','modern chat identity survives reload');
+  await page.goto(url('modernsecondchatabcdefgh'));
+  await inject();
+  await page.waitForTimeout(1000);
+  const modernSecond=await stored();
+  assert.equal(modernSecond?.processId,'CROSS-CHAT-LEARNING','second modern chat independently recovers owner');
+  assert.equal(modernSecond?.autoConsented,false);
+  assert.equal(await page.evaluate(()=>window.__sendCount),0);
+  console.log('modern ChatGPT DOM: two chats, reload, manual, zero send PASS');
   // Auth-free browser-engine regression for a true 4.9.0 legacy key
   // with an initial UTM flag. The old normalizer produced '&model=...'.
   await page.goto(url('legacychatabcdefgh')+'?utm_source=ref&model=gpt-6');

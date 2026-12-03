@@ -56,7 +56,7 @@ try {
     assert.doesNotMatch(await dock.getAttribute('class'),/compact/);
     const localVersion = await host.locator('[data-value="health"]').innerText();
     const headerVersion = script.match(/@version\s+([0-9.]+)/)[1];
-    assert.equal(headerVersion,'4.9.2');
+    assert.equal(headerVersion,'4.9.3');
     assert.ok(localVersion.includes(headerVersion + '-'), 'health badge must match candidate script version');
     assert.match(localVersion,/[0-9]+\.[0-9]+\.[0-9]+-[a-z0-9-]+/);
     assert.match(localVersion,/remota NO verificada/);
