@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-10-31T00:00:00-05:00",
+  "updated_at": "2026-12-06T01:31:48-05:00",
   "purpose": "Single macro source of truth; user projects, economic state and native app execution are independent",
   "primary_repository": "diegohoyosroncal/chatgpt-avanza-macro",
   "channels": {
@@ -9,17 +9,17 @@
       "branch": "main",
       "version_verified_in_repository": "4.9.1",
       "installed_profiles": "not_verified",
-      "ci": "4.9.0 main commit 128c3e9 (terminal-proof continuity): offline unit tests realigned 2026-10-31; headless Chromium smoke and authenticated Firefox/Tampermonkey installation NOT VERIFIED here.",
-      "production_commit": "128c3e9cfa64cd4d8ce2532ee433cb800957a21a"
+      "ci": "4.9.1 PR #33: GitHub Actions run 47618283261 success (syntax, offline tests, headless Chromium); Windows ASUS independent Node suite 46/46 PASS. Authenticated ChatGPT browser canary pending.",
+      "production_commit": "439e09e4b1088397804ab5da2ab518b4526d1a30"
     },
     "candidate": {
       "path": "avanza_macro_maestro_v4.user.js",
-      "branch": "fix/universal-fixed-point-continuity-20261013",
+      "branch": "fix/avanza-final-receipt-gate-20261108",
       "version": "4.9.1",
       "status": "promoted_source_already_in_main",
       "installed_profiles": "not_verified",
-      "purpose": "terminal-proof continuity: VERIFIED_COMPLETE needs evidence plus completionVerified or 100%; soft terminals only stop a frontier, not the objective",
-      "note": "v4.9.0 was committed directly to main (128c3e9) without the usual test/registry alignment; aligned 2026-10-31. Authenticated canary pending."
+      "purpose": "Require final AVANZA_CONTROL receipt before auto-continuation during tool activity; retain inflight ticket rather than duplicate.",
+      "note": "PR #33 merged 2026-12-06 (merge SHA 439e09e4b1088397804ab5da2ab518b4526d1a30); 4.9.1 update channel published; real profile upgrade and authenticated canary not yet verified."
     }
   },
   "variants": [
