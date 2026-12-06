@@ -8,6 +8,7 @@ on:
       - 'tests/auto-latch.test.mjs'
       - 'tests/continuity_terminal_guard.test.mjs'
       - 'tests/maestro_ui_smoke.mjs'
+      - 'tests/avanza_controlled_canary.mjs'
       - 'macro-registry.json'
       - '.github/workflows/macro-smoke.yml'
   push:
@@ -18,6 +19,7 @@ on:
       - 'tests/auto-latch.test.mjs'
       - 'tests/continuity_terminal_guard.test.mjs'
       - 'tests/maestro_ui_smoke.mjs'
+      - 'tests/avanza_controlled_canary.mjs'
       - 'macro-registry.json'
       - '.github/workflows/macro-smoke.yml'
 
@@ -46,4 +48,6 @@ jobs:
           test -n "$CHROME_PATH"
           echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
       - name: Headless Chromium UI controls
-        run: node tests/maestro_ui_smoke.mjs
+        run: |
+          node tests/maestro_ui_smoke.mjs
+          node tests/avanza_controlled_canary.mjs
