@@ -7,7 +7,7 @@
     "stable": {
       "path": "avanza_macro_maestro_v4.user.js",
       "branch": "main",
-      "version_verified_in_repository": "4.9.0",
+      "version_verified_in_repository": "4.9.1",
       "installed_profiles": "not_verified",
       "ci": "4.9.0 main commit 128c3e9 (terminal-proof continuity): offline unit tests realigned 2026-10-31; headless Chromium smoke and authenticated Firefox/Tampermonkey installation NOT VERIFIED here.",
       "production_commit": "128c3e9cfa64cd4d8ce2532ee433cb800957a21a"
@@ -15,7 +15,7 @@
     "candidate": {
       "path": "avanza_macro_maestro_v4.user.js",
       "branch": "fix/universal-fixed-point-continuity-20261013",
-      "version": "4.9.0",
+      "version": "4.9.1",
       "status": "promoted_source_already_in_main",
       "installed_profiles": "not_verified",
       "purpose": "terminal-proof continuity: VERIFIED_COMPLETE needs evidence plus completionVerified or 100%; soft terminals only stop a frontier, not the objective",
