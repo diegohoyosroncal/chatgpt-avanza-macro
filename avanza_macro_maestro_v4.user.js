@@ -303,6 +303,20 @@
   }
   function fallbackProcessId() { return 'CHAT-' + fingerprint(chatKey).split(':')[0].toUpperCase(); }
   function now() { return Date.now(); }
+  // Quiet hours apply only to AVANZA continuation, not human messages or other runtimes.
+  function quietHoursActive(at = new Date(now())) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at);
+      const h = Number(parts.find(p => p.type === 'hour')?.value);
+      const m = Number(parts.find(p => p.type === 'minute')?.value);
+      if (!Number.isInteger(h) || h < 0 || h > 23 || !Number.isInteger(m) || m < 0 || m > 59) return true;
+      return h * 60 + m >= 1350 || h * 60 + m < 360;
+    } catch { return true; } // invalid clock/time zone: do not send
+  }
+  function showQuietHours() {
+    const notice = 'Horario de descanso 22:30–06:00 (Lima). AUTO no envía; conserva continuidad.';
+    if (statusNode && statusNode.textContent !== notice) setStatus(notice);
+  }
   function visible(e) {
     if (!e || !e.isConnected) return false;
     const r = e.getBoundingClientRect();
@@ -600,13 +614,22 @@
   // when supported. No profile-crossing or server-side lock is claimed.
   async function claimAndSend(liveSend,ticket) {
     const commit=async()=>{
+      if (quietHoursActive()) return 'quiet-hours';
       let shared={};
       try { shared=JSON.parse(localStorage.getItem(storageKey())||'{}')||{}; }
       catch { return false; }
       if (shared.inFlightTicket && shared.inFlightTicket!==ticket) return false;
       if (!renewLease()) return false;
+      if (quietHoursActive()) return 'quiet-hours';
+      const priorTicket=state.inFlightTicket, priorSentAt=state.inFlightSentAt;
       state.inFlightTicket=ticket; state.inFlightSentAt=now();
       saveState(); // Write-ahead receipt: never retry a click of unknown outcome.
+      if (quietHoursActive()) {
+        // No click has occurred. Roll back only this local write-ahead; preserve any prior ticket.
+        state.inFlightTicket=priorTicket; state.inFlightSentAt=priorSentAt;
+        saveState();
+        return 'quiet-hours';
+      }
       liveSend.click();
       return true;
     };
@@ -618,6 +641,7 @@
   }
   async function deliver(step) {
     if (checkConflicts() || !moduleOn('engine')) return;
+    if (quietHoursActive()) { showQuietHours(); return; }
     if (busy || phase !== STATES.READY || pending) return;
     busy = true; render();
     try {
@@ -657,6 +681,10 @@
         return;
       }
       const delivered = await claimAndSend(liveSend,ticket);
+      if (delivered === 'quiet-hours') {
+        if (!state.inFlightTicket && currentChatKey() === chatKey && findComposer() === c) clearOwnUnsentDraft(c, message);
+        showQuietHours(); return;
+      }
       if (!delivered) { defer('Otro panel o un mensaje pendiente tiene prioridad; AUTO reintentará sin duplicar.',true,3000); return; }
       // Click is not proof of delivery. Wait for the unique user-message receipt in the DOM.
       pending = { ticket, sentAt: now(), lastCheckAt: 0, receiptSeen: false };
@@ -683,6 +711,8 @@
     if (busy) return;
     syncRoute();
     if (phase !== STATES.READY && phase !== STATES.WAITING) return;
+    // WAITING may reconcile an already-sent ticket; only new sends are suspended.
+    if (phase === STATES.READY && quietHoursActive()) { showQuietHours(); return; }
     if (!renewLease()) { defer('El control está en otra pestaña; espero el lease y reanudo.', true, 3000); return; }
     if (document.hidden && !control.backgroundAuto) return;
     if (phase === STATES.READY) {
@@ -824,6 +854,7 @@
       pause('Pausada manualmente. Este proyecto queda en MANUAL hasta reactivar AUTO.', false);
       return;
     }
+    if (quietHoursActive()) { showQuietHours(); return; }
     if (!moduleOn('engine')) { setStatus('⚡ MOTOR está OFF. Enciéndelo desde MACROS.', true); return; }
     if (!moduleOn('auto')) { control.modules.auto=true; saveControl(); }
     if (!acquireLease()) { setStatus('Este chat ya está controlado por otra pestaña; no duplico acciones.', true); return; }
@@ -980,6 +1011,7 @@
   }
   function maybeAutoStart() {
     if(phase!==STATES.IDLE&&phase!==STATES.PAUSED) return;
+    if (quietHoursActive()) { showQuietHours(); return; }
     if(stopReason&&/completado/i.test(stopReason)) return;
     if(!shouldAutoStart()) return;
     if(!acquireLease()) return;
