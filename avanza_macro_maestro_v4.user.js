@@ -742,6 +742,9 @@
     const lastLine = reply.trim().split(/\r?\n/).pop() || '';
     const receipt = /^AVANZA_CONTROL:\s*\{[^\n]*\}$/.test(lastLine) ? parseReceipt(lastLine) : null;
     if (!receipt) {
+      // A partial/no-receipt reply breaks the stability window for any prior candidate.
+      // If the same receipt later reappears, it must remain stable for the full interval.
+      replyCandidate = { fingerprint: '', firstSeen: 0 };
       if (now() - pending.sentAt > 12000) setStatus('Esperando AVANZA_CONTROL final; no envío otra señal durante herramientas.', true);
       return;
     }

@@ -44,7 +44,7 @@ console.log('continuity_terminal_guard: PASS');
     "const assistantAfter=()=>answer;",
     "const isGenerating=()=>false;",
     "const fingerprint=s=>String(s.length);",
-    "const replyCandidate={fingerprint:String(answer.length),firstSeen:2000};",
+    "let replyCandidate={fingerprint:String(answer.length),firstSeen:2000};",
     "const RESPONSE_STABLE_MS=3700;",
     "const now=()=>t;",
     "const setStatus=(...xs)=>marks.push(xs);",
@@ -58,4 +58,42 @@ console.log('continuity_terminal_guard: PASS');
   const sealed='Respuesta final.\nAVANZA_CONTROL: {"status":"CONTINUE","process_id":"AVANZA-MACRO","current_pct":null}';
   assert.equal(run(sealed,18000,[]).status,'CONTINUE');
   assert.equal(run(sealed,18000,[]).processId,'AVANZA-MACRO');
+}
+
+
+// Regression: A -> B (receipt disappears) -> A must restart the stability window.
+{
+  const gateStart=source.indexOf('    const lastLine = reply.trim().split');
+  const gateEnd=source.indexOf('    // Do not silently stop after just one repetition',gateStart);
+  assert.ok(gateStart>=0 && gateEnd>gateStart);
+  const gate=source.slice(gateStart,gateEnd);
+  const evaluate=new Function('answer','t','candidate', [
+    "let replyCandidate={...candidate};",
+    "const pending={ticket:'AVZ4-A-B-A',sentAt:0};",
+    "const reply=answer;",
+    "const assistantAfter=()=>answer;",
+    "const isGenerating=()=>false;",
+    "const parseReceipt=line=>line.includes('AVANZA_CONTROL:') && !line.includes('INVALID') ? {status:'CONTINUE'} : null;",
+    "const fingerprint=s=>s;",
+    "const RESPONSE_STABLE_MS=3700;",
+    "const now=()=>t;",
+    "const setStatus=()=>{};",
+    "const advanced=(()=>{\n" + gate + "\nreturn true;\n})();",
+    "return {candidate:replyCandidate, advanced};"
+  ].join('\n'));
+  const A='Answer A.\nAVANZA_CONTROL: {"status":"CONTINUE"}';
+  const B='Tool call still running';
+  let out=evaluate(A,1000,{fingerprint:'',firstSeen:0});
+  assert.equal(out.advanced,undefined,'first A should only start tracking');
+  out=evaluate(A,4000,out.candidate);
+  assert.equal(out.advanced,undefined,'A before full stability interval must not advance');
+  out=evaluate(B,6000,out.candidate);
+  assert.deepEqual(out.candidate,{fingerprint:'',firstSeen:0},'missing receipt must reset the candidate');
+  out=evaluate(A,10000,out.candidate);
+  assert.equal(out.advanced,undefined,'A after B must restart the stability window');
+  assert.equal(out.candidate.firstSeen,10000);
+  out=evaluate(A,13000,out.candidate);
+  assert.equal(out.advanced,undefined,'A still must not advance before 3700 ms');
+  out=evaluate(A,13700,out.candidate);
+  assert.equal(out.advanced,true,'A may advance after remaining stable for the full interval');
 }
